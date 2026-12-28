@@ -24,12 +24,14 @@ type Server struct {
 	ui    fs.FS
 	mux   *http.ServeMux
 	today func() string
+	h     http.Handler
 }
 
 // NewServer builds the router.
 func NewServer(store *Store, ui fs.FS) *Server {
 	s := &Server{store: store, ui: ui, mux: http.NewServeMux(), today: func() string { return time.Now().Format("2006-01-02") }}
 	s.routes()
+	s.h = http.NewCrossOriginProtection().Handler(s.mux) // a page on another site must not write to this loopback API
 	return s
 }
 
@@ -37,7 +39,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
-	s.mux.ServeHTTP(w, r)
+	s.h.ServeHTTP(w, r)
 }
 
 func (s *Server) routes() {
@@ -158,35 +160,50 @@ func (s *Server) handleStatementCSV(w http.ResponseWriter, r *http.Request) {
 
 var errNeedsConfirm = errors.New("this change alters what was approved on bills already entered: read the list and confirm it")
 
-// writeChecked applies a change to the contract or the settings. If it would
-// change the approved amount or status of any line already entered, it is
-// refused with the list of those lines until the request says confirm.
-func (s *Server) writeChecked(w http.ResponseWriter, confirm bool, fn func(r *freight.Register) error) {
+// checkedWrite applies a change to the contract, the settings or a bill. If it
+// would change the approved amount or status of any line already entered
+// (other than on bill skip, the one being edited), it is refused with the list
+// of those lines until the request says confirm.
+func (s *Server) checkedWrite(confirm bool, skip int, fn func(r *freight.Register) error) ([]string, error) {
 	var impact []string
 	err := s.store.Write(func(r *freight.Register) error {
 		before := r.Clone()
 		if err := fn(r); err != nil {
 			return err
 		}
-		impact = freight.Impact(before, r)
+		impact = freight.Impact(before, r, skip)
 		if len(impact) > 0 && !confirm {
 			return errNeedsConfirm
 		}
 		return nil
 	})
+	return impact, err
+}
+
+// refuse answers a failed checkedWrite: 409 with the lines, or 400.
+func refuse(w http.ResponseWriter, impact []string, err error) {
 	if errors.Is(err, errNeedsConfirm) {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "impact": impact})
 		return
 	}
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
-	}
+	writeError(w, http.StatusBadRequest, err)
+}
+
+func (s *Server) stateWith(impact []string) stateResponse {
 	out := s.state()
 	if impact != nil {
 		out.Impact = impact
 	}
-	writeJSON(w, http.StatusOK, out)
+	return out
+}
+
+func (s *Server) writeChecked(w http.ResponseWriter, confirm bool, skip int, fn func(r *freight.Register) error) {
+	impact, err := s.checkedWrite(confirm, skip, fn)
+	if err != nil {
+		refuse(w, impact, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, s.stateWith(impact))
 }
 
 // write applies a change that needs no impact check.
@@ -238,7 +255,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	if next.Confirmed {
 		next.ConfirmedOn = s.today()
 	}
-	s.writeChecked(w, in.Confirm, func(reg *freight.Register) error {
+	s.writeChecked(w, in.Confirm, 0, func(reg *freight.Register) error {
 		reg.Settings = next
 		return nil
 	})
@@ -269,7 +286,7 @@ func (s *Server) handlePutRate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	s.writeChecked(w, in.Confirm, func(reg *freight.Register) error { _, err := reg.PutRate(in.RateInput); return err })
+	s.writeChecked(w, in.Confirm, 0, func(reg *freight.Register) error { _, err := reg.PutRate(in.RateInput); return err })
 }
 
 func (s *Server) handleDeleteRate(w http.ResponseWriter, r *http.Request) {
@@ -278,7 +295,7 @@ func (s *Server) handleDeleteRate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, errors.New("which rate?"))
 		return
 	}
-	s.writeChecked(w, r.URL.Query().Get("confirm") == "1", func(reg *freight.Register) error { return reg.DeleteRate(id) })
+	s.writeChecked(w, r.URL.Query().Get("confirm") == "1", 0, func(reg *freight.Register) error { return reg.DeleteRate(id) })
 }
 
 func (s *Server) handlePutLR(w http.ResponseWriter, r *http.Request) {
@@ -331,23 +348,31 @@ func (s *Server) handleDeleteLR(w http.ResponseWriter, r *http.Request) {
 	s.write(w, func(reg *freight.Register) error { return reg.DeleteLR(q.Get("transporter"), q.Get("lrNo")) })
 }
 
+type billRequest struct {
+	freight.BillInput
+	Confirm bool `json:"confirm"`
+}
+
+// handlePutBill is checked like a rate: an older bill that repeats an LR
+// already approved on a newer one moves that approval, and must say so.
 func (s *Server) handlePutBill(w http.ResponseWriter, r *http.Request) {
-	var in freight.BillInput
+	var in billRequest
 	if err := decodeBody(r, &in); err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 	today := s.today()
 	var saved freight.Bill
-	if err := s.store.Write(func(reg *freight.Register) error {
+	impact, err := s.checkedWrite(in.Confirm, in.ID, func(reg *freight.Register) error {
 		var err error
-		saved, err = reg.PutBill(in, today)
+		saved, err = reg.PutBill(in.BillInput, today)
 		return err
-	}); err != nil {
-		writeError(w, http.StatusBadRequest, err)
+	})
+	if err != nil {
+		refuse(w, impact, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": saved.ID, "state": s.state()})
+	writeJSON(w, http.StatusOK, map[string]any{"id": saved.ID, "state": s.stateWith(impact)})
 }
 
 func (s *Server) handleDeleteBill(w http.ResponseWriter, r *http.Request) {
@@ -356,7 +381,7 @@ func (s *Server) handleDeleteBill(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, errors.New("which bill?"))
 		return
 	}
-	s.write(w, func(reg *freight.Register) error { return reg.DeleteBill(id) })
+	s.writeChecked(w, r.URL.Query().Get("confirm") == "1", id, func(reg *freight.Register) error { return reg.DeleteBill(id) })
 }
 
 // ---------- plumbing ----------

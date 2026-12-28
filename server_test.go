@@ -190,3 +190,53 @@ func TestFailedWriteChangesNothing(t *testing.T) {
 }
 
 func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
+
+// Review: an older bill keyed after a newer one that repeats its LR moved the
+// approval onto itself and silently held the bill already approved (and likely
+// paid), so the LR was approved twice over time. Saving or removing a bill that
+// changes another bill's approval now waits for confirmation, as a rate does.
+func TestABillThatRewritesAnotherBillsApprovalNeedsConfirmation(t *testing.T) {
+	srv := newTestServer(t, filepath.Join(t.TempDir(), "data.json"))
+	seed(t, srv) // SBR/1123 dated 2026-11-30 approves LR 4104 on line 4
+	older := map[string]any{"transporter": "Sri Balaji Roadways", "billNo": "SBR/1101", "billDate": "2026-11-15", "taxable": "14,560", "gstRate": "0", "gstAmount": "0",
+		"lines": "4104,Bhiwandi,Surat,,280,52,14560"}
+	rec := do(t, srv, "PUT", "/api/bill", older)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "SBR/1123 line 4") {
+		t.Fatalf("an older bill repeating an approved LR was saved unconfirmed: %d %s", rec.Code, rec.Body)
+	}
+	var st stateResponse
+	_ = json.Unmarshal(do(t, srv, "GET", "/api/state", nil).Body.Bytes(), &st)
+	if len(st.Bills) != 1 {
+		t.Fatalf("a refused bill was saved: %d bills", len(st.Bills))
+	}
+	older["confirm"] = true
+	rec = do(t, srv, "PUT", "/api/bill", older)
+	ok(t, rec)
+	var saved struct{ ID int }
+	_ = json.Unmarshal(rec.Body.Bytes(), &saved)
+	// Editing a bill does not ask about its own lines.
+	older["id"], older["confirm"] = saved.ID, false
+	older["lines"] = "4104,Bhiwandi,Surat,,280,52,14560.00"
+	ok(t, do(t, srv, "PUT", "/api/bill", older))
+	// Removing it would release the line held on SBR/1123 again: that is asked too.
+	if rec := do(t, srv, "DELETE", "/api/bill?id="+itoa(saved.ID), nil); rec.Code != http.StatusConflict {
+		t.Fatalf("removing a bill that re-approves another bill's line was not checked: %d %s", rec.Code, rec.Body)
+	}
+	ok(t, do(t, srv, "DELETE", "/api/bill?id="+itoa(saved.ID)+"&confirm=1", nil))
+}
+
+// Review: with no cross-origin check, any web page open in the same browser
+// could POST a text/plain body to the loopback API and, for example, record a
+// POD that releases a held line.
+func TestCrossSiteWritesAreRefused(t *testing.T) {
+	srv := newTestServer(t, filepath.Join(t.TempDir(), "data.json"))
+	req := httptest.NewRequest("PUT", "/api/transporter", strings.NewReader(`{"name":"X","option":"rcm"}`))
+	req.Header.Set("Content-Type", "text/plain")
+	req.Header.Set("Origin", "https://evil.example")
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("a cross-site write answered %d: %s", rec.Code, rec.Body)
+	}
+}

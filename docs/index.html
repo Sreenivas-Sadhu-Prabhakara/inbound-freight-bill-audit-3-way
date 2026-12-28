@@ -42,7 +42,7 @@
     <p>Every bill line is matched three ways:</p>
     <ul>
       <li><strong>Contract.</strong> The rate valid on the LR date for that transporter and lane. A line billed above it is paid at contract and the excess disputed. Over-weight against the LR, and km above the agreed lane distance, are named.</li>
-      <li><strong>LR.</strong> The LR must be on record, for that transporter, on the same lane. An LR billed twice, on the same bill or on another, is held as a repeat of its first billing. Repeats are ordered by bill date, so keying bills out of order gives the same answer.</li>
+      <li><strong>LR.</strong> The LR must be on record, for that transporter, on the same lane. An LR billed twice, on the same bill or on another, is held as a repeat of its first billing. Repeats are ordered by bill date, so keying bills out of order gives the same answer; an older bill keyed late that would take the approval from a newer one is shown to you before it is saved.</li>
       <li><strong>POD.</strong> No POD date, no payment: the line is held.</li>
     </ul>
     <p>The bill as a whole is checked too: its lines must add up to its freight total, and its GST must fit the transporter's declared position. That means no GST under reverse charge, 5% or 18% if it opted in, and never the 12% that ended on 22 September 2025. A missing e-way bill number on a high-value LR is noted. The result is an approved-for-payment statement, on screen, in print and as CSV, with every disputed line and the reason for it.</p>
@@ -63,7 +63,7 @@
     <div class="featgrid">
       <div class="feat"><h3>A lane typed two ways</h3><p>"Pune", "PUNE." and " pune" are one place, and "LR No. 4101" and "lr-4101" are one receipt. "Poona" is not matched to "Pune": the line is held and the close lane is named beside it.</p></div>
       <div class="feat"><h3>A missing record</h3><p>An LR that is not on record, belongs to another transporter, or has no POD holds the line. A missing record never reads as all clear.</p></div>
-      <div class="feat"><h3>A rate changed afterwards</h3><p>Correcting a rate or a tolerance that changes what was approved on bills already entered shows those lines first, and waits for you to confirm.</p></div>
+      <div class="feat"><h3>A rate changed afterwards</h3><p>Correcting a rate or a tolerance, or saving or removing a bill, in a way that changes what was approved on bills already entered shows those lines first, and waits for you to confirm.</p></div>
       <div class="feat"><h3>A mistyped number</h3><p>A comma is taken only as a proper thousands separator: 1,5 and 1,00,00 are refused, not read as 15 and 10,000. Money is held in whole paise and rounded half up to the paisa.</p></div>
       <div class="feat"><h3>A valid 5% bill</h3><p>A transporter that opted in may charge 5% itself. That is not mistaken for reverse charge, because each transporter's declared position is recorded and copied onto every bill.</p></div>
       <div class="feat"><h3>An unconfirmed setup</h3><p>The tool starts with no tolerances. Until you confirm your tolerances and your State's e-way bill limit, every statement is stamped DRAFT.</p></div>
@@ -77,6 +77,7 @@
         <tr><td>GTA GST since 22 September 2025: 5% under reverse charge (not opted in), 5% charged by the GTA without credit, or 18% charged with credit; 12% ended</td><td><a href="https://gstcouncil.gov.in/sites/default/files/2025-09/faq.pdf">GST Council FAQ, Sept 2025</a></td></tr>
         <tr><td>E-way bill needed above Rs 50,000 consignment value including tax (CGST Rule 138); States may differ for intra-State movement. A setting, used for a warning only</td><td><a href="https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter16/rule138_v1.00.html">CBIC, CGST Rule 138</a></td></tr>
         <tr><td>E-way bill numbers go from 12 to 14 digits from 1 January 2027, so they are kept as text</td><td><a href="https://taxgst.in/e-way-bill-number-change-january-2027/">taxgst.in</a> (one source only)</td></tr>
+        <tr><td>Time of supply under reverse charge (CGST Act section 13(3)): the earlier of the payment date and the day after 60 days from the invoice, so GST on disputed freight falls due unless a credit note removes it</td><td><a href="https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter4/section13_v1.00.html">CBIC, CGST Act s.13</a></td></tr>
         <tr><td>Contractor TDS, section 393(1) Table Sl. No. 6(i), Income-tax Act 2025 (old section 194C): <em>not computed</em>; the statement is before TDS</td><td><a href="https://www.aubsp.com/income-tax-act-2025-section-393">section 393 text</a></td></tr>
       </tbody>
     </table>

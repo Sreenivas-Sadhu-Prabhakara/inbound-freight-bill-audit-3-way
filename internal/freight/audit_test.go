@@ -103,6 +103,30 @@ func TestWorkedExampleMatchesTheHandCalculation(t *testing.T) {
 	}
 }
 
+// Review: the reverse-charge note said a disputed amount adds to the liability
+// only if it is later paid. Under CGST Act s.13(3) the time of supply under
+// reverse charge is also the day after 60 days from the invoice, paid or not,
+// so the note must say what falls due on the disputed freight unless a credit
+// note removes it. Worked example: 5% of 34,190.00 disputed = 1,709.50.
+func TestReverseChargeNoteSaysTheDisputedPartFallsDueUnpaid(t *testing.T) {
+	r, b := worked(t)
+	a := must(r.Audit(b.ID))
+	var note string
+	for _, n := range a.Notes {
+		if strings.HasPrefix(n, "Reverse charge") {
+			note = n
+		}
+	}
+	for _, want := range []string{"Rs 2,442.95", "Rs 1,709.50", "Rs 34,190.00", "credit note", "60 days", "13(3)"} {
+		if !strings.Contains(note, want) {
+			t.Errorf("reverse-charge note lacks %q: %s", want, note)
+		}
+	}
+	if strings.Contains(note, "later pay") {
+		t.Errorf("the note still says the disputed part counts only once paid: %s", note)
+	}
+}
+
 // Hazard 3: a missing LR, an LR of another transporter or a lane that differs
 // from the LR must withhold the line, never pass it.
 func TestMissingOrForeignLRHoldsTheLine(t *testing.T) {
@@ -312,6 +336,22 @@ func TestWeightTolerance(t *testing.T) {
 	}
 }
 
+// Review: the weight tolerance is "kg billed above the LR weight that is still
+// accepted", but it was added on top of the contract minimum. A part load of
+// 7,200 kg billed at 9,300 kg against a 9,000 kg minimum passed with a 300 kg
+// tolerance, paying for 300 kg nobody weighed: 0.3 t x 1,850 = Rs 555.00.
+func TestWeightToleranceIsNotAddedToTheContractMinimum(t *testing.T) {
+	r, _ := worked(t)
+	r.Settings.WeightToleranceKg = 300
+	r.PutLR(must(r.ParseLR(LRInput{Transporter: "Sri Balaji Roadways", LRNo: "4105", LRDate: "2026-11-20", Origin: "Bhiwandi", Destination: "Pune", WeightKg: "7200", PODOn: "2026-11-22"}, today)))
+	b := must(r.PutBill(BillInput{Transporter: "Sri Balaji Roadways", BillNo: "SBR/1124", BillDate: "2026-12-01", Taxable: "17,205", GSTRate: "0", GSTAmount: "0",
+		Lines: "4105,Bhiwandi,Pune,9300,,1850,17205"}, today))
+	l := must(r.Audit(b.ID)).Lines[0]
+	if l.ApprovedPaise != 16650_00 || l.DisputedPaise != 555_00 || has(l.Flags, "over_weight") == nil {
+		t.Errorf("9,300 kg billed on a 7,200 kg LR with a 9,000 kg minimum: approved %d disputed %d %v", l.ApprovedPaise, l.DisputedPaise, l.Flags)
+	}
+}
+
 func TestEwayBillWarnings(t *testing.T) {
 	r, _ := worked(t)
 	r.PutLR(must(r.ParseLR(LRInput{Transporter: "Sri Balaji Roadways", LRNo: "5001", LRDate: "2026-11-20", Origin: "Bhiwandi", Destination: "Nashik", WeightKg: "100", Value: "75,000", PODOn: "2026-11-21"}, today)))
@@ -337,11 +377,11 @@ func TestImpactNamesLinesAContractChangeWouldRewrite(t *testing.T) {
 		}
 	}
 	must(after.PutRate(RateInput{ID: pune.ID, Transporter: pune.Transporter, Origin: "Bhiwandi", Destination: "Pune", Basis: "per_tonne", Rate: "1,900", MinChargeKg: "9000", ValidFrom: "2026-10-01"}))
-	got := Impact(r, after)
+	got := Impact(r, after, 0)
 	if len(got) != 1 || !strings.Contains(got[0], "SBR/1123 line 1") {
 		t.Errorf("raising the Pune rate changes line 1 only (line 2 was billed at the old rate, line 5 is held): %v", got)
 	}
-	if len(Impact(r, r)) != 0 {
+	if len(Impact(r, r, 0)) != 0 {
 		t.Error("no change must report no impact")
 	}
 }

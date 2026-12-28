@@ -249,7 +249,7 @@
       acts.appendChild(actionButton("Edit", function () { editBill(b); }));
       acts.appendChild(actionButton("Remove", function () {
         if (!window.confirm("Remove bill " + b.billNo + "?")) return;
-        api("DELETE", "api/bill?id=" + b.id).then(function (s) { flash("Removed.", "ok"); draw(s); }).catch(function (e) { flash(e.message, "bad"); });
+        checked("DELETE", "api/bill?id=" + b.id);
       }, true));
       body.appendChild(tr);
     });
@@ -419,13 +419,22 @@
     e.preventDefault();
     var body = { id: Number(val("b-id")) || 0, transporter: val("b-transporter"), billNo: val("b-no"), billDate: val("b-date"),
       taxable: val("b-taxable"), gstRate: val("b-gstrate"), gstAmount: val("b-gstamt"), lines: val("b-lines") };
-    api("PUT", "api/bill", body).then(function (out) {
-      draw(out.state);
-      resetBill();
-      set("audit-bill", out.id);
-      show("audit");
-      flash("Bill saved. Its audit is below.", "ok");
-    }).catch(function (err) { problems("b-problems", err); flash(err.message, "bad"); });
+    function send(confirm) {
+      api("PUT", "api/bill", Object.assign({}, body, { confirm: confirm })).then(function (out) {
+        draw(out.state);
+        resetBill();
+        set("audit-bill", out.id);
+        show("audit");
+        var moved = out.state.impact && out.state.impact.length;
+        flash("Bill saved. Its audit is below." + (moved ? " " + moved + " line(s) on other bills changed." : ""), "ok");
+      }).catch(function (err) {
+        // An older bill repeating an LR already approved on another bill moves that approval: say so first.
+        if (err.status === 409 && err.payload.impact) { showImpact(err.payload.impact, function () { send(true); }); return; }
+        problems("b-problems", err); flash(err.message, "bad");
+      });
+    }
+    hideImpact();
+    send(false);
   });
 
   function resetLR() { ["l-no", "l-date", "l-from", "l-to", "l-weight", "l-value", "l-eway", "l-pod"].forEach(function (id) { set(id, ""); }); }

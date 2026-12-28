@@ -9,10 +9,12 @@ import (
 )
 
 // Impact compares every bill's audit before and after a change to the
-// contract or the settings, and names each line whose approved amount or
-// status would change. A rate corrected after bills were audited against it
-// must not quietly rewrite what was approved.
-func Impact(before, after *Register) []string {
+// contract, the settings or another bill, and names each line whose approved
+// amount or status would change. A rate corrected after bills were audited
+// against it, or an older bill repeating an LR already approved on a newer
+// one, must not quietly rewrite what was approved. The lines of bill skip (the
+// bill being edited, 0 for none) are left out: its own result is expected to change.
+func Impact(before, after *Register, skip int) []string {
 	type res struct {
 		status   string
 		approved int64
@@ -20,6 +22,9 @@ func Impact(before, after *Register) []string {
 	snap := func(r *Register) map[string]res {
 		m := map[string]res{}
 		for _, b := range r.Bills {
+			if b.ID == skip {
+				continue
+			}
 			a, err := r.Audit(b.ID)
 			if err != nil {
 				continue

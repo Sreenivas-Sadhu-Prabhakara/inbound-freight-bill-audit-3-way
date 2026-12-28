@@ -204,7 +204,13 @@ func (r *Register) Audit(billID int) (BillAudit, error) {
 	}
 	if b.OptionAtEntry == OptRCM && b.GSTRateBP == 0 {
 		a.RCMPaise = MulDivHalfUp(a.ApprovedPaise, RCMRateBP, 10000)
-		a.Notes = append(a.Notes, fmt.Sprintf("Reverse charge: you pay GST of %s (5%% of the approved freight) to the government yourself, not to the transporter. Any disputed amount you later pay adds to it.", FormatRupees(a.RCMPaise)))
+		note := fmt.Sprintf("Reverse charge: you pay GST of %s (5%% of the approved freight) to the government yourself, not to the transporter.", FormatRupees(a.RCMPaise))
+		if a.DisputedPaise > 0 {
+			// CGST Act s.13(3): the time of supply is the earlier of payment and the day after 60 days from the invoice.
+			note += fmt.Sprintf(" The disputed %s is still on the transporter's bill: unless a credit note or revised bill removes it, reverse charge of %s on it also falls due on the day after 60 days from the bill date, paid or not (CGST Act section 13(3)).",
+				FormatRupees(a.DisputedPaise), FormatRupees(MulDivHalfUp(a.DisputedPaise, RCMRateBP, 10000)))
+		}
+		a.Notes = append(a.Notes, note)
 	}
 	a.PayablePaise = a.ApprovedPaise + a.GSTOnApprovedPaise
 	if !r.Settings.Confirmed {
@@ -331,9 +337,13 @@ func (r *Register) auditLine(b Bill, i int, l Line, exact, loose map[string][]oc
 			allowed = l.BilledKg // nothing to weigh it against; the line is held anyway
 		}
 		charge := allowed
+		ceiling := allowed + s.WeightToleranceKg
+		if lr != nil {
+			ceiling = max(allowed, lr.WeightKg+s.WeightToleranceKg) // the tolerance is for weighing against the LR, never on top of the contract minimum
+		}
 		if l.BilledKg > 0 {
 			switch {
-			case l.BilledKg > allowed+s.WeightToleranceKg:
+			case l.BilledKg > ceiling:
 				add(Short, "over_weight", fmt.Sprintf("Billed %s, but the most chargeable is %s (LR weight %s%s). %s over.",
 					FormatQty(l.BilledKg, "kg"), FormatQty(allowed, "kg"), FormatQty(lrWeight(lr), "kg"), minText(rate), FormatQty(l.BilledKg-allowed, "kg")))
 			case l.BilledKg > allowed:

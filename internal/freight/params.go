@@ -60,6 +60,12 @@ var Sources = []Source{
 		Verified: "One agent only (Open MSME law check, 22 December 2026)",
 	},
 	{
+		Rule:     "Time of supply under reverse charge (CGST Act section 13(3)): the earlier of the date of payment and the date immediately following sixty days from the supplier's invoice",
+		Applies:  "Reverse-charge note: GST on disputed freight still falls due after 60 days unless a credit note removes it",
+		URL:      "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter4/section13_v1.00.html",
+		Verified: "Read on CBIC, 29 December 2026 (Open MSME review)",
+	},
+	{
 		Rule:     "Contractor TDS, section 393(1) Table Sl. No. 6(i) of the Income-tax Act 2025 (old section 194C), codes 1023/1024: NOT computed by this tool",
 		Applies:  "Payments from 1 April 2026; the statement is before TDS",
 		URL:      "https://www.aubsp.com/income-tax-act-2025-section-393",
