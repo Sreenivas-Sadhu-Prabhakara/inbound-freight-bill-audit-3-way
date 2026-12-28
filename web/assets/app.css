@@ -1,0 +1,127 @@
+/* Inbound Freight-Bill Audit — the few components the shared kit does not
+   carry. Built from the kit's tokens so light and dark both work. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 24px 0 8px; font-size: .98rem; }
+.panel h2.gap2 { margin-top: 30px; }
+.panel p.hint, .field p.hint { font-size: .85rem; color: var(--ink-3); max-width: 72ch; margin: 6px 0 12px; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.row3 > .field[hidden] { display: none; }
+
+input[type=date], textarea {
+  width: 100%; font: inherit; font-size: .95rem; padding: 11px 13px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
+}
+textarea { font-family: var(--mono); font-size: .85rem; line-height: 1.5; resize: vertical; }
+input[type=date]:focus, textarea:focus { outline: 2px solid var(--tool); outline-offset: 1px; border-color: var(--tool); }
+.check { display: flex; gap: 9px; align-items: baseline; font-size: .9rem; color: var(--ink-2); margin: 4px 0; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+.empty { font-size: .9rem; color: var(--ink-3); }
+.mono { font-family: var(--mono); font-size: .82rem; color: var(--ink-2); overflow-wrap: anywhere; }
+
+.problems { margin: 10px 0; padding-left: 20px; }
+.problems li { font-size: .84rem; color: var(--bad); margin: 3px 0; }
+
+.impact { border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); border-left: 3px solid var(--warn);
+  background: var(--surface-2); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 16px; font-size: .88rem; color: var(--ink-2); }
+.impact .k { font-weight: 700; color: var(--ink); margin: 0 0 6px; }
+.impact ul { margin: 0 0 8px; padding-left: 20px; }
+.impact li { font-family: var(--mono); font-size: .8rem; margin: 2px 0; }
+
+.draft { border: 2px dashed var(--bad); color: var(--bad); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 14px; font-size: .9rem; }
+
+.bulk { margin: 18px 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--surface-2); }
+.bulk summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
+.bulk[open] summary { margin-bottom: 12px; }
+
+/* counts */
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+.counts .c { flex: 1 1 104px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 10px 12px; }
+.counts .c .n { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.counts .c .l { font-size: .72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.red { border-left: 3px solid var(--bad); } .counts .c.red .n { color: var(--bad); }
+.counts .c.amber { border-left: 3px solid var(--warn); } .counts .c.amber .n { color: var(--warn); }
+.counts .c.green { border-left: 3px solid var(--ok); } .counts .c.green .n { color: var(--ok); }
+
+/* status chip */
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: .72rem; padding: 3px 8px;
+  border-radius: 6px; white-space: nowrap; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
+.chip.red { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); } .chip.red::before { background: var(--bad); }
+.chip.amber { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); } .chip.amber::before { background: var(--warn); }
+.chip.green { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); } .chip.green::before { background: var(--ok); }
+
+/* verdict */
+.verdict { border-radius: var(--radius); border: 1px solid var(--line); padding: 16px 18px; margin: 4px 0 16px; }
+.verdict.yes { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); background: color-mix(in srgb, var(--ok) 8%, var(--surface)); }
+.verdict.no { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
+.verdict.unknown { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: var(--surface-2); }
+.verdict .k { font-size: .76rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; margin: 0; }
+.verdict .v { font-size: 1.35rem; font-weight: 800; margin: 2px 0 4px; line-height: 1.2; }
+.verdict.yes .v { color: var(--ok); } .verdict.no .v { color: var(--bad); }
+.verdict .sub { font-size: .88rem; color: var(--ink-2); margin: 0; }
+.result-primary .sub.rcm { font-weight: 600; color: var(--ink); }
+
+/* findings */
+ul.flags { list-style: none; margin: 0; padding: 0; }
+ul.flags li { font-size: .82rem; color: var(--ink-2); padding: 3px 0; }
+ul.flags .sev { font-family: var(--mono); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+ul.flags li.f-hold .sev { color: var(--bad); }
+ul.flags li.f-short .sev { color: var(--warn); }
+ul.flags li.f-note .sev { color: var(--ink-3); }
+.notes2 { font-size: .84rem; color: var(--ink-2); padding-left: 20px; }
+.links li { margin: 6px 0; color: var(--ink-2); font-size: .9rem; }
+
+/* tables */
+.tablewrap { overflow-x: auto; margin: 10px 0; }
+table.stack td.num { white-space: nowrap; }
+table.stack td.num .sub2 { white-space: normal; max-width: 16em; margin-left: auto; }
+#data-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; }
+.topbar a.home { white-space: nowrap; }
+table.stack td .sub2 { display: block; font-size: .74rem; color: var(--ink-3); font-family: var(--sans); text-align: right; }
+#rules-table td .sub2 { text-align: left; }
+table.lines td:last-child { min-width: 260px; }
+table.stack tr.gone td { background: color-mix(in srgb, var(--bad) 6%, transparent); }
+table.stack td.acts { white-space: nowrap; }
+table.stack button { font: inherit; font-size: .76rem; cursor: pointer; padding: 4px 9px; border-radius: 7px; margin: 2px 4px 2px 0;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
+table.stack button:hover { color: var(--ink); border-color: var(--ink-3); }
+table.stack button.danger:hover { color: var(--bad); border-color: var(--bad); }
+
+@media (max-width: 620px) {
+  .row2, .row3 { grid-template-columns: 1fr; }
+  .counts .c { flex-basis: calc(33% - 7px); }
+  #data-file { display: none; }
+  /* At phone width every row becomes a card of label : value pairs, so no
+     amount is cut mid-digit and no button sits off the right edge. */
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack thead { display: none; }
+  table.stack tr { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 10px; padding: 6px 10px; }
+  table.stack td { border: none; padding: 4px 0; text-align: left; overflow-wrap: anywhere; }
+  table.stack td.num { text-align: left; }
+  table.stack td::before { content: attr(data-label); display: inline-block; min-width: 6.4em; margin-right: 8px; font-size: .7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .03em; }
+  table.stack td.num .sub2 { max-width: none; margin-left: 0; }
+  table.stack td ul.flags { margin-top: 2px; }
+  table.stack td .sub2 { text-align: left; }
+  table.lines td:last-child { min-width: 0; }
+  table.stack td.acts { white-space: normal; }
+}
+
+@media print {
+  .tabs, .flash, .impact, .btnrow, .hero, .foot, #audit-bill, label[for=audit-bill] { display: none; }
+  .panel { border: none; padding: 0; margin: 0; }
+  .panel[hidden] { display: none; }
+  tr { break-inside: avoid; }
+}
+.foot a { text-decoration: underline; text-underline-offset: 3px; }
+/* Small status text: the raw ok/warn/bad hues fall under AA on a tinted chip, so the text is pulled toward the ink colour. */
+.chip.red, ul.flags li.f-hold .sev, .problems li { color: color-mix(in srgb, var(--bad) 72%, var(--ink)); }
+.chip.amber, ul.flags li.f-short .sev { color: color-mix(in srgb, var(--warn) 62%, var(--ink)); }
+.chip.green { color: color-mix(in srgb, var(--ok) 68%, var(--ink)); }
+.flash[data-level="bad"], .draft { color: color-mix(in srgb, var(--bad) 80%, var(--ink)); }
+.flash[data-level="ok"] { color: color-mix(in srgb, var(--ok) 72%, var(--ink)); }

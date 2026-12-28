@@ -1,0 +1,16 @@
+# the built binary
+/inbound-freight-bill-audit-3-way
+/inbound-freight-bill-audit-3-way.exe
+
+# the freight register: transporter bills and rates, never commit it
+*-data.json
+*-data.json.tmp-*
+
+# scratch and test runs
+.tmp/
+
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

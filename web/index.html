@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Inbound Freight-Bill Audit &amp; 3-Way Match · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Freight-Bill Audit <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics · India</p>
+    <h1>Audit a transporter's freight bill before you pay it</h1>
+    <p class="lede">Every bill line is matched three ways: to the lane rate you agreed, to the lorry receipt it claims to bill, and to the proof of delivery for that LR. Rate variances, inflated weights, repeated or missing LRs and missing PODs are flagged, and you get an approved-for-payment statement that lists the disputed lines.</p>
+    <div class="who">
+      <span class="pill">Manufacturers, distributors, traders</span>
+      <span class="pill reg">GTA GST 5% RCM / 5% / 18% · CGST Rule 138 e-way bill</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="audit" aria-pressed="true">Audit a bill</button>
+    <button type="button" data-tab="bills" aria-pressed="false">Freight bills</button>
+    <button type="button" data-tab="lrs" aria-pressed="false">LRs &amp; PODs</button>
+    <button type="button" data-tab="contract" aria-pressed="false">Rate contract</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; rules</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+  <div class="impact" id="impact" hidden></div>
+
+  <!-- ───────── audit ───────── -->
+  <section class="card panel" id="panel-audit">
+    <h2>Audit a bill and draw up the statement</h2>
+    <div class="field">
+      <label for="audit-bill">Bill</label>
+      <select id="audit-bill"></select>
+    </div>
+    <p class="empty" id="audit-empty">No bills yet. Set up the transporter and its rates under Rate contract, key its LRs under LRs &amp; PODs, then enter the bill under Freight bills.</p>
+    <div id="audit-body"></div>
+  </section>
+
+  <!-- ───────── bills ───────── -->
+  <section class="card panel" id="panel-bills" hidden>
+    <h2 id="bill-heading">Enter a freight bill</h2>
+    <form id="bill-form" autocomplete="off">
+      <input type="hidden" id="b-id" value="0">
+      <div class="row2">
+        <div class="field">
+          <label for="b-transporter">Transporter</label>
+          <select id="b-transporter" required></select>
+        </div>
+        <div class="field">
+          <label for="b-no">Bill number <span class="hint">as printed</span></label>
+          <div class="inp"><input type="text" id="b-no" required placeholder="e.g. ABC/123"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="b-date">Bill date</label>
+          <div class="inp"><input type="date" id="b-date" required></div>
+        </div>
+        <div class="field">
+          <label for="b-taxable">Freight total before GST <span class="hint">Rs, as printed</span></label>
+          <div class="inp has-pre"><span class="pre">Rs</span><input type="text" id="b-taxable" inputmode="decimal" required placeholder="0.00"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="b-gstrate">GST rate on the bill <span class="hint">% total; 0 if none charged</span></label>
+          <div class="inp has-suf"><input type="text" id="b-gstrate" inputmode="decimal" placeholder="0"><span class="suf">%</span></div>
+        </div>
+        <div class="field">
+          <label for="b-gstamt">GST amount on the bill <span class="hint">Rs; 0 if none</span></label>
+          <div class="inp has-pre"><span class="pre">Rs</span><input type="text" id="b-gstamt" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="b-lines">Bill lines, one per row <span class="hint" id="b-cols"></span></label>
+        <textarea id="b-lines" rows="7" spellcheck="false" placeholder="LR no, from, to, billed kg, billed km, rate Rs, amount Rs"></textarea>
+        <p class="hint">Paste straight from a spreadsheet (tab-separated), or type comma-separated with an amount that has commas in quotes, as in "1,00,000". Leave a column empty, never out. Weights in whole kg (9.54 t is 9540).</p>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save the bill</button>
+        <button class="btn ghost" type="button" id="b-new">Start a new bill</button>
+      </div>
+    </form>
+    <ul class="problems" id="b-problems" hidden></ul>
+
+    <h3 class="sub">Bills entered</h3>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="bills-table">
+        <thead><tr><th>Bill</th><th>Transporter</th><th>Date</th><th class="num">Billed</th><th class="num">Approved</th><th>Findings</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="bills-empty">No bills yet.</p>
+  </section>
+
+  <!-- ───────── LRs ───────── -->
+  <section class="card panel" id="panel-lrs" hidden>
+    <h2>Lorry receipts and proofs of delivery</h2>
+    <p class="hint">An LR is what shows a consignment was booked; the POD date is when the signed proof of delivery came back to you. A bill line is held until its LR is here with a POD date.</p>
+    <form id="lr-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="l-transporter">Transporter</label>
+          <select id="l-transporter" required></select>
+        </div>
+        <div class="field">
+          <label for="l-no">LR number</label>
+          <div class="inp"><input type="text" id="l-no" required></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="l-date">LR date</label>
+          <div class="inp"><input type="date" id="l-date" required></div>
+        </div>
+        <div class="field">
+          <label for="l-from">From</label>
+          <div class="inp"><input type="text" id="l-from" required></div>
+        </div>
+        <div class="field">
+          <label for="l-to">To</label>
+          <div class="inp"><input type="text" id="l-to" required></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="l-weight">Actual weight <span class="hint">kg, from the LR or weighbridge slip</span></label>
+          <div class="inp has-suf"><input type="text" id="l-weight" inputmode="numeric" required><span class="suf">kg</span></div>
+        </div>
+        <div class="field">
+          <label for="l-value">Consignment value <span class="hint">Rs incl. tax, optional</span></label>
+          <div class="inp has-pre"><span class="pre">Rs</span><input type="text" id="l-value" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label for="l-eway">E-way bill number <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="l-eway" inputmode="numeric"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="l-pod">POD received on <span class="hint">leave empty until the signed POD is back</span></label>
+        <div class="inp"><input type="date" id="l-pod"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save the LR</button>
+        <button class="btn ghost" type="button" id="l-new">Clear the form</button>
+      </div>
+    </form>
+
+    <details class="bulk">
+      <summary>Paste many LRs at once</summary>
+      <div class="field">
+        <label for="lb-transporter">Transporter</label>
+        <select id="lb-transporter"></select>
+      </div>
+      <div class="field">
+        <label for="lb-rows">LRs, one per row <span class="hint" id="lb-cols"></span></label>
+        <textarea id="lb-rows" rows="6" spellcheck="false" placeholder="LR no, LR date, from, to, weight kg, consignment value Rs, e-way bill no, POD received on"></textarea>
+        <p class="hint">An LR already here under the same number is replaced, which is how a block of POD dates is recorded. One bad row and nothing is saved.</p>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="button" id="lb-save">Save these LRs</button></div>
+      <ul class="problems" id="lb-problems" hidden></ul>
+    </details>
+
+    <h3 class="sub">LRs entered</h3>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="lrs-table">
+        <thead><tr><th>LR</th><th>Transporter</th><th>Date</th><th>Lane</th><th class="num">Weight</th><th>E-way bill</th><th>POD</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="lrs-empty">No LRs yet.</p>
+  </section>
+
+  <!-- ───────── contract ───────── -->
+  <section class="card panel" id="panel-contract" hidden>
+    <h2>Transporters</h2>
+    <form id="t-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="t-name">Name</label>
+          <div class="inp"><input type="text" id="t-name" required></div>
+        </div>
+        <div class="field">
+          <label for="t-gstin">GSTIN <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="t-gstin"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="t-option">GST position for this financial year <span class="hint">from its opt-in declaration, if it gave you one</span></label>
+        <select id="t-option" required></select>
+      </div>
+      <p class="note">A transporter that has not opted in charges no GST and you pay 5% under reverse charge. One that opted in, by a declaration before the year began, charges 5% (without credit) or 18% (with credit) itself, and a bill at 5% from it is valid. The position is copied onto each bill when the bill is saved; changing it here does not re-judge bills already entered.</p>
+      <div class="btnrow"><button class="btn primary" type="submit">Save the transporter</button></div>
+    </form>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="t-table">
+        <thead><tr><th>Transporter</th><th>GSTIN</th><th>GST position</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="t-empty">No transporters yet.</p>
+
+    <h2 class="gap2" id="rate-heading">Lane rates</h2>
+    <form id="r-form" autocomplete="off">
+      <input type="hidden" id="r-id" value="0">
+      <div class="row3">
+        <div class="field">
+          <label for="r-transporter">Transporter</label>
+          <select id="r-transporter" required></select>
+        </div>
+        <div class="field">
+          <label for="r-from">From</label>
+          <div class="inp"><input type="text" id="r-from" required></div>
+        </div>
+        <div class="field">
+          <label for="r-to">To</label>
+          <div class="inp"><input type="text" id="r-to" required></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="r-basis">Charged</label>
+          <select id="r-basis">
+            <option value="per_tonne">per tonne of weight</option>
+            <option value="per_km">per km of the lane</option>
+            <option value="per_trip">fixed per trip</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="r-rate">Rate <span class="hint" id="r-rate-unit">Rs per tonne</span></label>
+          <div class="inp has-pre"><span class="pre">Rs</span><input type="text" id="r-rate" inputmode="decimal" required></div>
+        </div>
+        <div class="field" id="r-extra-km">
+          <label for="r-km">Lane distance <span class="hint">km, as agreed</span></label>
+          <div class="inp has-suf"><input type="text" id="r-km" inputmode="numeric"><span class="suf">km</span></div>
+        </div>
+        <div class="field" id="r-extra-min">
+          <label for="r-min">Minimum chargeable weight <span class="hint">kg; empty for none</span></label>
+          <div class="inp has-suf"><input type="text" id="r-min" inputmode="numeric"><span class="suf">kg</span></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="r-vfrom">Valid from</label>
+          <div class="inp"><input type="date" id="r-vfrom" required></div>
+        </div>
+        <div class="field">
+          <label for="r-vto">Valid to <span class="hint">empty if open-ended</span></label>
+          <div class="inp"><input type="date" id="r-vto"></div>
+        </div>
+      </div>
+      <p class="hint">A line is priced at the rate valid on its LR date. Two rates for one lane may not overlap. Place names are matched ignoring case, spaces and punctuation, so "Pune" and "PUNE." meet; "Poona" does not, and the audit says so.</p>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save the rate</button>
+        <button class="btn ghost" type="button" id="r-new">Start a new rate</button>
+      </div>
+    </form>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="r-table">
+        <thead><tr><th>Transporter</th><th>Lane</th><th>Rate</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="r-empty">No lane rates yet.</p>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+    <p class="hint">These are your choices, not rules. The tool starts with no tolerance at all. Until you confirm them, every statement is stamped DRAFT.</p>
+    <form id="s-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="s-line">Line tolerance <span class="hint">Rs a line may be over contract and still be paid in full</span></label>
+          <div class="inp has-pre"><span class="pre">Rs</span><input type="text" id="s-line" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label for="s-weight">Weight tolerance <span class="hint">kg billed above the LR weight that is still accepted</span></label>
+          <div class="inp has-suf"><input type="text" id="s-weight" inputmode="numeric"><span class="suf">kg</span></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-gst">GST rounding tolerance <span class="hint">Rs a bill's GST may differ from the rate times the freight</span></label>
+          <div class="inp has-pre"><span class="pre">Rs</span><input type="text" id="s-gst" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label for="s-eway">E-way bill value limit <span class="hint">Rs 50,000 under CGST Rule 138; your State may differ inside the State</span></label>
+          <div class="inp has-pre"><span class="pre">Rs</span><input type="text" id="s-eway" inputmode="decimal"></div>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="s-confirmed"> I have checked these figures for my business and my State</label>
+      <p class="hint" id="s-confirmed-on"></p>
+      <div class="btnrow"><button class="btn primary" type="submit">Save the settings</button></div>
+    </form>
+
+    <h2 class="gap2">The rules this tool applies</h2>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="rules-table">
+        <thead><tr><th>Rule</th><th>Where it applies</th><th>Source</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">This tool does not decide whether your input tax credit is allowed, does not work out TDS, does not read the e-way bill portal and does not file anything. It audits a bill against what you have entered here, and nothing else.</p>
+
+    <h2 class="gap2">Your data</h2>
+    <p class="hint">Everything is in one file on this machine, readable only by your user account. Nothing is sent anywhere. Back it up by copying the file.</p>
+    <p class="mono" id="data-file-full"></p>
+
+    <h2 class="gap2">Related Open MSME tools</h2>
+    <ul class="links">
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/digital-consignment-note-bilty-lr/">Digital Consignment Note (Bilty/LR)</a> makes the LRs this tool checks against.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/dispute-proof-epod-otp-photo/">Dispute-Proof ePOD</a> captures the proof of delivery.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/e-way-bill-bulk-generator-expiry/">E-Way Bill Bulk Generator &amp; Expiry Guard</a> handles e-way bill validity.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/freight-e-invoice-irn-maker-gta/">Freight E-Invoice IRN Maker (GTA)</a> is the transporter's side of the bill.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/detention-demurrage-claim-capturer/">Detention &amp; Demurrage Claim Capturer</a> covers the charges this tool leaves out.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licence</span>
+    <span>Runs offline on your machine</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
